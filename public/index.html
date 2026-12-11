@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Schedule Mend</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topline">
+    <a class="identity" href="./" aria-label="Schedule Mend home"><span aria-hidden="true" class="mark"></span>Schedule Mend</a>
+    <div class="top-actions">
+      <button type="button" id="import">Import JSON</button>
+      <input type="file" id="import-file" accept="application/json,.json" aria-label="Schedule JSON file" hidden>
+      <button type="button" id="export">Export schedule</button>
+    </div>
+  </header>
+  <main>
+    <div class="mast">
+      <div><p class="kicker" id="calendar-date"></p><h1 id="title">Schedule</h1><p class="date-range" id="range"></p></div>
+      <div class="hero-actions">
+        <button type="button" id="sample">Load sample</button>
+        <button type="button" id="repair" class="primary">Repair schedule</button>
+      </div>
+    </div>
+    <p id="message" role="status" class="status" hidden></p>
+    <div class="dashboard">
+      <section class="planner" aria-labelledby="planner-title">
+        <div class="panel-head">
+          <h2 id="planner-title">Timetable</h2>
+          <div class="tabs" aria-label="Schedule view">
+            <button type="button" data-view="original">Original</button>
+            <button type="button" data-view="proposed">Proposed</button>
+            <button type="button" data-view="changes">Changes</button>
+          </div>
+        </div>
+        <div id="plan"></div>
+      </section>
+      <aside class="editor" aria-labelledby="editor-title">
+        <div class="panel-head"><h2 id="editor-title">Disruptions</h2>
+          <div class="tabs" aria-label="Editor view">
+            <button type="button" data-panel="disruptions">Disruptions</button>
+            <button type="button" data-panel="event">Event</button>
+          </div>
+        </div>
+        <div id="editor"></div>
+      </aside>
+    </div>
+  </main>
+  <footer><span>Schedule files stay in this browser.</span><span>All times UTC</span></footer>
+</body>
+</html>
