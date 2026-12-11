@@ -2,11 +2,17 @@
 
 Schedule Mend repairs a venue or workshop timetable after a room closure, a resource shortage, or a staff absence. It keeps the published schedule on screen while it searches for a valid proposal and explains the changes.
 
+![Proposed timetable after a room closure](docs/screenshots/repaired-desktop.png)
+
+[Compare assignments on a narrow screen](docs/screenshots/comparison-mobile.png).
+
 ## Start locally
 
 Use Node.js 24 or later. The editor has no runtime packages.
 
 ```sh
+git clone https://github.com/orivstelq/schedule-mend.git
+cd schedule-mend
 npm start
 ```
 

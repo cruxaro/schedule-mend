@@ -40,7 +40,7 @@ test('imports a published schedule, repairs a room closure, and exports the resu
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await page.getByRole('button', { name: 'Mapping the shoreline', exact: true }).press('Enter');
+  await page.getByRole('region', { name: 'Timetable' }).getByRole('button', { name: 'Mapping the shoreline', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Event details' })).toBeVisible();
   await page.getByLabel('Start', { exact: true }).selectOption('2');
   await page.getByRole('button', { name: 'Set placement' }).press('Enter');

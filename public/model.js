@@ -213,5 +213,6 @@ export function baseline(schedule) {
 
 export function timeLabel(schedule, slot) {
   const time = new Date(Date.parse(schedule.start) + slot * schedule.slotMinutes * 60_000).toISOString();
-  return time.slice(11, 16);
+  const clock = time.slice(11, 16);
+  return time.slice(0, 10) === schedule.start.slice(0, 10) ? clock : time.slice(5, 10) + ' ' + clock;
 }

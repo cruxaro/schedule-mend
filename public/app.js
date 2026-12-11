@@ -13,6 +13,7 @@ let proposed = null;
 let worker;
 let message = '';
 let isError = false;
+let fieldSequence = 0;
 
 function readSaved() {
   try {
@@ -34,6 +35,7 @@ function announce(text, error = false) {
   isError = error;
   $('message').hidden = !text;
   $('message').classList.toggle('problem', error);
+  $('message').classList.toggle('sr', Boolean(proposed && text === statusText(proposed)));
   $('message').textContent = text;
 }
 
@@ -59,7 +61,11 @@ function select(name, options, value, onChange) {
 }
 
 function field(label, input, explanation) {
-  return node('label', { class: 'field' }, node('span', {}, label), input, explanation && node('small', {}, explanation));
+  const id = 'label-' + ++fieldSequence;
+  input.setAttribute('aria-labelledby', id);
+  if (explanation) input.setAttribute('aria-describedby', id + '-help');
+  return node('label', { class: 'field' }, node('span', { id }, label), input,
+    explanation && node('small', { id: id + '-help' }, explanation));
 }
 
 function stopRepair() {
@@ -247,7 +253,7 @@ function renderDisruptions() {
   container.append(form);
   const affected = schedule.events.filter(event => kind === 'room' ? event.placement?.room === entry.id :
     kind === 'staff' ? event.placement?.staff === entry.id : event.needs.some(need => need.resource === entry.id));
-  if (affected.length) container.append(node('h3', { class: 'related-heading' }, 'Affected original events'),
+  if (affected.length) container.append(node('h3', { class: 'related-heading' }, 'Original assignments'),
     node('ul', { class: 'related' }, affected.map(event => node('li', {}, button(event.name, () => chooseEvent(event.id), { class: 'event-link' })))));
   return container;
 }
