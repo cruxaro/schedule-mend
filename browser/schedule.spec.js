@@ -67,3 +67,32 @@ test('reports locked infeasibility and resource shortages as separate outcomes',
   await expect(page.getByRole('status')).toContainText('full schedule infeasible');
   await expect(page.getByRole('region', { name: 'Repair summary' })).toContainText('2 unassigned');
 });
+
+test('allows correcting an imported lock with no placement', async ({ page }) => {
+  await page.goto('/');
+  const unplaced = { ...sample.events[0], placement: null };
+  const input = { ...sample, events: [unplaced, ...sample.events.slice(1)] };
+  await page.locator('#import-file').setInputFiles({ name: 'locked.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input)) });
+  await expect(page.getByRole('status')).toHaveText('Schedule imported.');
+  await page.getByRole('button', { name: 'Repair schedule' }).click();
+  await expect(page.getByRole('status')).toContainText('locked assignments conflict');
+  await page.getByRole('button', { name: 'Event', exact: true }).click();
+  await page.getByLabel('Lock original placement').uncheck();
+  await page.getByRole('button', { name: 'Repair schedule' }).click();
+  await expect(page.getByRole('status')).toHaveText('Optimal repair');
+  await expect(page.getByRole('region', { name: 'Repair summary' })).toContainText('0 unassigned');
+});
+
+test('editing an event cannot widen an explicitly empty start window', async ({ page }) => {
+  await page.goto('/');
+  const input = { ...sample, events: [{ ...sample.events[1], allowedStarts: [] }] };
+  await page.locator('#import-file').setInputFiles({ name: 'restricted.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input)) });
+  await expect(page.getByRole('status')).toHaveText('Schedule imported.');
+  await page.getByRole('button', { name: 'Event', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit event' }).click();
+  await expect(page.getByLabel('Limit start slots')).toBeChecked();
+  await page.getByLabel('Event name').fill('Shoreline session');
+  await page.getByRole('button', { name: 'Save event' }).click();
+  await page.getByRole('button', { name: 'Repair schedule' }).click();
+  await expect(page.getByRole('region', { name: 'Repair summary' })).toContainText('1 unassigned');
+});

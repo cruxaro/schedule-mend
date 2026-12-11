@@ -186,12 +186,18 @@ function renderIssues(issues) {
 function renderChanges() {
   if (!proposed.assignments) return renderIssues(proposed.issues);
   const explanation = new Map((proposed.explanations ?? []).map(item => [item.event, item.reasons]));
+  const model = indexSchedule(schedule);
   const changes = schedule.events.filter(event => !samePlacement(event.placement, proposed.assignments[event.id]) || !proposed.assignments[event.id]);
   if (!changes.length) return node('p', { class: 'empty' }, 'Every original assignment can stay in place.');
   return node('ul', { class: 'change-list' }, changes.map(event => {
     const before = event.placement;
     const after = proposed.assignments[event.id];
-    const reasons = explanation.get(event.id) ?? (proposed.status === 'manual' ? ['Edited by the planner.'] : []);
+    let reasons = explanation.get(event.id) ?? [];
+    if (proposed.status === 'manual') {
+      if (proposed.edited.includes(event.id)) reasons = ['Edited by the planner.'];
+      else if (before) reasons = placementProblems(model, event, before, proposed.assignments);
+      if (!reasons.length) reasons = ['Carried forward from the earlier proposal.'];
+    }
     return node('li', {},
       node('div', { class: 'change-title' }, button(event.name, () => chooseEvent(event.id), { class: 'event-link' }),
         node('span', { class: `flag ${after ? 'changed' : 'danger'}` }, after ? 'Changed' : 'Unassigned')),
@@ -281,7 +287,7 @@ function renderEvent() {
   const start = select('start', Array.from({ length: schedule.slots }, (_, i) => [i, timeLabel(schedule, i)]), position?.start ?? 0);
   const room = select('room', schedule.rooms.map(row => [row.id, row.name]), position?.room ?? schedule.rooms[0]?.id);
   const staff = select('staff', schedule.staff.filter(row => event.staffOptions.includes(row.id)).map(row => [row.id, row.name]), position?.staff ?? event.staffOptions[0]);
-  const locked = node('input', { type: 'checkbox', checked: event.locked, disabled: !event.placement,
+  const locked = node('input', { type: 'checkbox', checked: event.locked, disabled: !event.locked && !event.placement,
     onChange: update => changeSchedule({ ...schedule, events: schedule.events.map(row => row.id === event.id ? { ...row, locked: update.target.checked } : row) },
       update.target.checked ? 'Original placement locked.' : 'Original placement unlocked.') });
   entry.append(node('label', { class: 'toggle' }, locked, 'Lock original placement'));
@@ -303,7 +309,8 @@ function savePlacement(event, next) {
   const problems = next === null ? [] : placementProblems(indexSchedule(schedule), event, next, assignments);
   if (event.locked || problems.length) return announce(problems.join(' ') || 'Unlock this event before changing its placement.', true);
   stopRepair();
-  proposed = { status: 'manual', assignments, summary: summarize(schedule, assignments), issues: validateAssignments(schedule, assignments) };
+  const edited = [...new Set([...(proposed?.edited ?? []), event.id])];
+  proposed = { status: 'manual', assignments, edited, summary: summarize(schedule, assignments), issues: validateAssignments(schedule, assignments) };
   view = 'proposed';
   announce(next === null ? `${event.name} is unassigned.` : `${event.name} placement updated.`);
   render();
@@ -317,7 +324,10 @@ function editEvent(previous) {
   const eligible = node('fieldset', {},
     node('legend', {}, 'Eligible staff'), schedule.staff.map(person =>
       node('label', { class: 'toggle' }, node('input', { name: 'staff', type: 'checkbox', value: person.id, checked: previous.staffOptions.includes(person.id) }), person.name)));
-  const allowed = node('input', { maxlength: 220, value: previous.allowedStarts?.join(', ') ?? '', placeholder: 'All starts' });
+  const restricted = previous.allowedStarts != null;
+  const allowed = node('input', { maxlength: 220, value: previous.allowedStarts?.join(', ') ?? '', disabled: !restricted });
+  const limitStarts = node('input', { type: 'checkbox', checked: restricted,
+    onChange: event => { allowed.disabled = !event.target.checked; } });
   const dialog = node('dialog', { 'aria-labelledby': 'edit-title' });
   const error = node('p', { role: 'alert', class: 'problem' });
   dialog.append(node('h2', { id: 'edit-title' }, previous.id ? 'Edit event' : 'Add event'),
@@ -329,7 +339,7 @@ function editEvent(previous) {
           id: previous.id ?? `event-${crypto.randomUUID()}`.slice(0, 40),
           name: name.value, attendees: attendees.valueAsNumber, duration: duration.valueAsNumber,
           staffOptions: new FormData(submit.target).getAll('staff'),
-          allowedStarts: allowed.value.trim() ? parseSlots(allowed.value) : null,
+          allowedStarts: limitStarts.checked ? parseSlots(allowed.value) : null,
         };
         const events = previous.id ? schedule.events.map(event => event.id === previous.id ? next : event) : [...schedule.events, next];
         const updated = parseSchedule({ ...schedule, events });
@@ -339,7 +349,8 @@ function editEvent(previous) {
         $('event-select')?.focus();
       } catch (problem) { error.textContent = problem.message; }
     } }, field('Event name', name), field('Attendees', attendees), field('Duration in slots', duration),
-    field('Allowed start slots', allowed), eligible, error,
+    node('label', { class: 'toggle' }, limitStarts, 'Limit start slots'),
+    field('Allowed start slots', allowed, 'An empty list permits no start time.'), eligible, error,
     node('div', { class: 'form-actions' }, node('button', { class: 'primary', type: 'submit' }, 'Save event'), button('Cancel', () => dialog.close()))));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
