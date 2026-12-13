@@ -10,8 +10,10 @@ Schedule Mend repairs a venue or workshop timetable after a room closure, a reso
 
 Use Node.js 24 or later. The editor has no runtime packages.
 
+Sign in to GitHub CLI with an account that has access to the private repository.
+
 ```sh
-git clone https://github.com/orivstelq/schedule-mend.git
+gh repo clone cruxaro/schedule-mend
 cd schedule-mend
 npm start
 ```
